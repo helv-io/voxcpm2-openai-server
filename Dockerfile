@@ -3,7 +3,7 @@
 FROM nvidia/cuda:12.8.1-devel-ubuntu24.04 AS builder
 
 ARG LLAMA_OMNI_COMMIT=7908efa
-ARG CUDA_ARCHITECTURES="75;80;86;89"
+ARG CUDA_ARCHITECTURES="75-real;75-virtual"
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -25,10 +25,13 @@ RUN sed -i 's|^\([[:space:]]*template bool llama_model_loader::get_key_or_arr<st
 COPY worker/voxcpm2_worker.cpp tools/omni/voxcpm2/voxcpm2_worker.cpp
 RUN printf '\nadd_executable(voxcpm2-worker voxcpm2/voxcpm2_worker.cpp)\ntarget_link_libraries(voxcpm2-worker PRIVATE voxcpm2_runtime llama-common ggml Threads::Threads)\ntarget_include_directories(voxcpm2-worker PRIVATE voxcpm2 ../../vendor)\ntarget_compile_features(voxcpm2-worker PRIVATE cxx_std_17)\n' >> tools/omni/CMakeLists.txt
 
-RUN cmake -B build -G Ninja \
+RUN ln -sf /usr/local/cuda/lib64/stubs/libcuda.so /usr/local/cuda/lib64/stubs/libcuda.so.1 \
+    && cmake -B build -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DGGML_CUDA=ON \
         -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES}" \
+        -DCMAKE_EXE_LINKER_FLAGS="-Wl,-rpath-link,/usr/local/cuda/lib64/stubs" \
+        -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-rpath-link,/usr/local/cuda/lib64/stubs" \
         -DLLAMA_BUILD_TESTS=OFF \
         -DLLAMA_BUILD_EXAMPLES=OFF \
         -DLLAMA_BUILD_SERVER=OFF \

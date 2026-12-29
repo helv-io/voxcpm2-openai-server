@@ -28,6 +28,7 @@ RUN printf '\nadd_executable(voxcpm2-worker voxcpm2/voxcpm2_worker.cpp)\ntarget_
 RUN ln -sf /usr/local/cuda/lib64/stubs/libcuda.so /usr/local/cuda/lib64/stubs/libcuda.so.1 \
     && cmake -B build -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
+        -DGGML_NATIVE=OFF \
         -DGGML_CUDA=ON \
         -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES}" \
         -DCMAKE_EXE_LINKER_FLAGS="-Wl,-rpath-link,/usr/local/cuda/lib64/stubs" \
